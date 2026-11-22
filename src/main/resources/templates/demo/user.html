@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>用户详情演示</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem; }
+        table { border-collapse: collapse; margin-top: 1rem; }
+        th, td { border: 1px solid #ccc; padding: .4rem .8rem; text-align: left; }
+        .nav { margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <h1 th:text="${message}">占位消息</h1>
+
+    <table>
+        <tr><th>ID</th><td th:text="${user.id()}"></td></tr>
+        <tr><th>登录名</th><td th:text="${user.username()}"></td></tr>
+        <tr><th>显示名称</th><td th:text="${user.displayName()}"></td></tr>
+        <tr><th>角色</th><td th:text="${user.role()}"></td></tr>
+        <tr><th>状态</th><td th:text="${user.status()}"></td></tr>
+    </table>
+
+    <form th:action="@{/demo/user/page}" method="get" class="nav">
+        <label for="username">用户名：</label>
+        <input id="username" type="text" name="username" th:value="${user.username()}">
+        <button type="submit">查询</button>
+    </form>
+
+    <p class="nav">
+        <a th:href="@{/demo/user/page(username='alice')}">查看 alice</a>
+        <span> | </span>
+        <a th:href="@{/demo/user/page(username='bob')}">查看 bob</a>
+    </p>
+</body>
+</html>
