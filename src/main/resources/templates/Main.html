@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -52,54 +52,30 @@
       </section>
 
       <section class="category-strip" aria-label="宠物分类">
-        <a href="/category">
-          <span class="category-icon">🐕</span>
-          <b>犬类</b><small>DOGS</small>
-        </a>
-        <a href="/category">
-          <span class="category-icon">🐈</span>
-          <b>猫咪</b><small>CATS</small>
-        </a>
-        <a href="/category">
-          <span class="category-icon">🐠</span>
-          <b>水族</b><small>FISH</small>
-        </a>
-        <a href="/category">
-          <span class="category-icon">🦜</span>
-          <b>鸟类</b><small>BIRDS</small>
-        </a>
-        <a href="/category">
-          <span class="category-icon">🦎</span>
-          <b>爬宠</b><small>REPTILES</small>
-        </a>
+        <div class="category-entry" th:each="nav : ${categoryNavigation}">
+          <a class="category-top" th:href="@{/category(categoryId=${nav.id()})}">
+            <b th:text="${nav.name()}">分类</b>
+          </a>
+          <small th:each="sub : ${nav.children()}">
+            <a th:href="@{/category(categoryId=${sub.id()})}" th:text="${sub.name()}">子分类</a>
+          </small>
+        </div>
       </section>
 
       <section class="home-section">
         <div class="home-section__head">
-          <div><span>NEW ARRIVAL</span><h2>本周新品</h2></div>
+          <div><span>NEW ARRIVAL</span><h2>新品上架</h2></div>
           <a href="/category">更多新品 <span>→</span></a>
         </div>
         <div class="new-grid">
-          <a class="feature-product" href="/product?sku=CT-SIA-05">
-            <img src="/images/products/CT-SIA-05/1.jpg" alt="白色猫咪" />
+          <a class="feature-product" th:each="p : ${newProducts}" th:href="@{/product(id=${p.id})}">
+            <img th:src="${'/' + p.coverImage}" th:alt="${p.name}" />
             <span class="feature-product__tag">NEW</span>
             <div class="feature-product__info">
-              <small>猫咪 · 新成员</small>
-              <h3>暹罗猫护理组合</h3>
-              <p>主粮、护理与玩具，一次配齐。</p>
-              <strong>$72.40</strong>
+              <h3 th:text="${p.name}">商品名</h3>
+              <strong th:text="'￥' + ${#numbers.formatDecimal(p.price, 1, 2)}">￥0.00</strong>
             </div>
           </a>
-          <div class="new-list">
-            <a href="/product?sku=AQ-KOI-04">
-              <img src="/images/products/AQ-KOI-04/1.jpg" alt="珊瑚观赏鱼" />
-              <span><small>水族新品</small><b>观赏级锦鲤</b><strong>$18.50</strong></span>
-            </a>
-            <a href="/product?sku=RP-IGU-09">
-              <img src="/images/products/RP-IGU-09/1.jpg" alt="绿鬣蜥" />
-              <span><small>爬宠入门</small><b>绿鬣蜥新手套装</b><strong>$76.00</strong></span>
-            </a>
-          </div>
         </div>
       </section>
 
@@ -115,30 +91,6 @@
         </div>
       </section>
 
-      <section class="home-section">
-        <div class="home-section__head">
-          <div><span>TOP SELLING</span><h2>本周热卖</h2></div>
-          <a href="/category">查看榜单 <span>→</span></a>
-        </div>
-        <div class="hot-grid">
-          <a href="/product?sku=K9-BGL-03">
-            <img src="/images/products/K9-BGL-03/1.jpg" alt="比格犬" />
-            <span class="rank">01</span>
-            <div><small>高人气陪伴犬</small><h3>Beagle 比格犬</h3><strong>$59.90</strong></div>
-          </a>
-          <a href="/product?sku=FL-DLH-02">
-            <img src="/images/products/FL-DLH-02/1.jpg" alt="波斯猫" />
-            <span class="rank">02</span>
-            <div><small>温柔室内伙伴</small><h3>Persian 波斯猫</h3><strong>$93.50</strong></div>
-          </a>
-          <a href="/product?sku=AQ-CRF-12">
-            <img src="/images/products/AQ-CRF-12/1.jpg" alt="珊瑚礁观赏鱼" />
-            <span class="rank">03</span>
-            <div><small>水族精选</small><h3>珊瑚礁观赏鱼</h3><strong>$48.90</strong></div>
-          </a>
-        </div>
-      </section>
-
       <section class="expert-banner">
         <div>
           <span>PET GUIDE</span>
@@ -151,37 +103,16 @@
 
       <section class="home-section" id="recommend">
         <div class="home-section__head">
-          <div><span>FOR YOU</span><h2>为您推荐</h2></div>
+          <div><span>FOR YOU</span><h2>精选推荐</h2></div>
           <a href="/category">全部商品 <span>→</span></a>
         </div>
         <div class="recommend-grid">
-          <article>
-            <a class="recommend-media" href="/product?sku=K9-RTV-11"><img src="/images/products/K9-RTV-11/3.jpg" alt="金毛犬" /><span>热卖</span></a>
-            <small>DOGS · 健康保障</small>
-            <h3><a href="/product?sku=K9-RTV-11">金毛犬精品陪伴套餐</a></h3>
-            <p>亲人稳定，附基础护理包</p>
-            <div><strong>$118.00</strong><a href="/cart" aria-label="加入购物车">＋</a></div>
-          </article>
-          <article>
-            <a class="recommend-media" href="/product?sku=CT-SIA-05"><img src="/images/products/CT-SIA-05/3.jpg" alt="暹罗猫" /></a>
-            <small>CATS · 7天保障</small>
-            <h3><a href="/product?sku=CT-SIA-05">暹罗猫日常护理组合</a></h3>
-            <p>主粮与互动玩具组合</p>
-            <div><strong>$72.40</strong><a href="/cart" aria-label="加入购物车">＋</a></div>
-          </article>
-          <article>
-            <a class="recommend-media" href="/product?sku=BR-CNR-08"><img src="/images/products/BR-CNR-08/1.jpg" alt="金丝雀" /><span>新品</span></a>
-            <small>BIRDS · 营养精选</small>
-            <h3><a href="/product?sku=BR-CNR-08">金丝雀健康养护包</a></h3>
-            <p>日常饲料与营养补充</p>
-            <div><strong>$36.80</strong><a href="/cart" aria-label="加入购物车">＋</a></div>
-          </article>
-          <article>
-            <a class="recommend-media" href="/product?sku=RP-SNK-02"><img src="/images/products/RP-SNK-02/2.jpg" alt="玉米蛇" /></a>
-            <small>REPTILES · 入门友好</small>
-            <h3><a href="/product?sku=RP-SNK-02">玉米蛇入门饲养套件</a></h3>
-            <p>环境用品与饲养指南</p>
-            <div><strong>$88.00</strong><a href="/cart" aria-label="加入购物车">＋</a></div>
+          <article th:each="p : ${featuredProducts}">
+            <a class="recommend-media" th:href="@{/product(id=${p.id})}">
+              <img th:src="${'/' + p.coverImage}" th:alt="${p.name}" />
+            </a>
+            <h3><a th:href="@{/product(id=${p.id})}" th:text="${p.name}">商品名</a></h3>
+            <div><strong th:text="'￥' + ${#numbers.formatDecimal(p.price, 1, 2)}">￥0.00</strong></div>
           </article>
         </div>
       </section>
