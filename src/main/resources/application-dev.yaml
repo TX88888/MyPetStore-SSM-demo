@@ -8,3 +8,9 @@ spring:
   sql:
     init:
       mode: never
+
+# 打印 MyBatis-Plus 运行时生成的 SQL（Preparing/Parameters/Total）
+# 通过将 Mapper 接口所在包的日志级别设为 debug 实现，仅在 dev 环境生效
+logging:
+  level:
+    org.csu.mypetstore.mapper: debug
