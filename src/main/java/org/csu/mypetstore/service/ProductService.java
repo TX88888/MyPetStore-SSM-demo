@@ -1,14 +1,20 @@
 package org.csu.mypetstore.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.csu.mypetstore.dto.CategoryCatalog;
+import org.csu.mypetstore.dto.CategoryPageParams;
+import org.csu.mypetstore.dto.ProductCard;
+import org.csu.mypetstore.dto.ProductListPage;
 import org.csu.mypetstore.entity.Product;
+import org.csu.mypetstore.enums.ProductSort;
 import org.csu.mypetstore.mapper.ProductMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 /**
- * 商品业务：首页商品栏目的只读查询。
+ * 商品业务：首页商品栏目与分类列表页的只读查询。
  */
 @Service
 public class ProductService {
@@ -60,5 +66,90 @@ public class ProductService {
                 .orderByAsc(Product::getSortOrder, Product::getId)
                 .last("LIMIT " + FEATURED_PRODUCTS_LIMIT);
         return productMapper.selectList(wrapper);
+    }
+
+    /**
+     * 分类列表页的商品分页查询。
+     * 只查 ON_SALE 商品，零库存商品仍然返回，是否售罄由卡片自行标记；
+     * 分类范围由 {@link CategoryCatalog.Selection} 给出：categoryIds 为 null 时不按分类过滤，
+     * 为空列表时直接返回空页，不会退化成查全部；
+     * 关键词为空不加名称条件，非空时按 name 包含匹配，并把 !、%、_ 按字面量处理；
+     * 排序只接受 {@link ProductSort} 白名单枚举，不拼接任意字段；
+     * 页码超过末页时返回空列表，但 total 与 totalPages 仍为该筛选条件下的真实值。
+     * page 与 pageSize 的合法性已在 {@link CategoryPageParams} 校验，本层只做防御性兼容。
+     *
+     * @param selection 分类选型结果，非 null
+     * @param params    查询参数，非 null
+     * @return 一页商品及分页状态
+     */
+    public ProductListPage getCategoryProducts(CategoryCatalog.Selection selection,
+                                               CategoryPageParams params) {
+        int page = Math.max(params.page(), 1);
+        int pageSize = normalizePageSize(params.pageSize());
+        String keyword = normalizeKeyword(params.keyword());
+
+        List<Long> categoryIds = selection.categoryIds();
+        // 空列表表示当前分类组合下没有任何二级分类，直接返回空页，不下发 IN ()、也不退化成查全部
+        if (categoryIds != null && categoryIds.isEmpty()) {
+            return ProductListPage.of(List.of(), page, pageSize, 0L,
+                    selection.topCategoryId(), selection.productType(), keyword, params.sort());
+        }
+
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getStatus, STATUS_ON_SALE);
+        if (categoryIds != null) {
+            wrapper.in(Product::getCategoryId, categoryIds);
+        }
+        if (keyword != null) {
+            wrapper.apply("name LIKE CONCAT('%', {0}, '%') ESCAPE '!'", escapeLike(keyword));
+        }
+        applySort(wrapper, params.sort());
+
+        // 记录与总数使用同一个 wrapper，分页插件自动生成 LIMIT 与 COUNT
+        Page<Product> result = productMapper.selectPage(new Page<>(page, pageSize), wrapper);
+        List<ProductCard> items = result.getRecords().stream()
+                .map(ProductCard::from)
+                .toList();
+
+        return ProductListPage.of(items, page, pageSize, result.getTotal(),
+                selection.topCategoryId(), selection.productType(), keyword, params.sort());
+    }
+
+    /** pageSize 防御：非法值回退默认值，超上限截到上限，不新增异常口径。 */
+    private static int normalizePageSize(int pageSize) {
+        if (pageSize < 1) {
+            return CategoryPageParams.DEFAULT_PAGE_SIZE;
+        }
+        return Math.min(pageSize, CategoryPageParams.MAX_PAGE_SIZE);
+    }
+
+    /** 关键词防御：去首尾空白，空白串归为 null，表示不加名称条件。 */
+    private static String normalizeKeyword(String keyword) {
+        if (keyword == null) {
+            return null;
+        }
+        String trimmed = keyword.strip();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /**
+     * 转义 LIKE 的通配符，配合 SQL 中的 ESCAPE '!' 使用。
+     * 必须先转义转义符本身，否则后两步插入的 ! 会被重复转义。
+     */
+    private static String escapeLike(String keyword) {
+        return keyword.replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+    }
+
+    /** 排序白名单映射：枚举到固定字段组合，不接收任意 SQL 片段。 */
+    private static void applySort(LambdaQueryWrapper<Product> wrapper, ProductSort sort) {
+        ProductSort effective = sort == null ? ProductSort.DEFAULT : sort;
+        switch (effective) {
+            case PRICE_ASC -> wrapper.orderByAsc(Product::getPrice, Product::getId);
+            case PRICE_DESC -> wrapper.orderByDesc(Product::getPrice).orderByAsc(Product::getId);
+            case NEWEST -> wrapper.orderByDesc(Product::getCreatedAt, Product::getId);
+            default -> wrapper.orderByAsc(Product::getSortOrder, Product::getId);
+        }
     }
 }
