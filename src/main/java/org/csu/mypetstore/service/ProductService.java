@@ -4,17 +4,22 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.csu.mypetstore.dto.CategoryCatalog;
 import org.csu.mypetstore.dto.CategoryPageParams;
+import org.csu.mypetstore.dto.CategoryPath;
 import org.csu.mypetstore.dto.ProductCard;
+import org.csu.mypetstore.dto.ProductDetail;
 import org.csu.mypetstore.dto.ProductListPage;
 import org.csu.mypetstore.entity.Product;
+import org.csu.mypetstore.entity.ProductImage;
 import org.csu.mypetstore.enums.ProductSort;
+import org.csu.mypetstore.exception.NotFoundException;
+import org.csu.mypetstore.mapper.ProductImageMapper;
 import org.csu.mypetstore.mapper.ProductMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 /**
- * 商品业务：首页商品栏目与分类列表页的只读查询。
+ * 商品业务：首页商品栏目、分类列表页与商品详情的只读查询。
  */
 @Service
 public class ProductService {
@@ -29,9 +34,15 @@ public class ProductService {
     private static final int FEATURED_PRODUCTS_LIMIT = 4;
 
     private final ProductMapper productMapper;
+    private final ProductImageMapper productImageMapper;
+    private final CategoryService categoryService;
 
-    public ProductService(ProductMapper productMapper) {
+    public ProductService(ProductMapper productMapper,
+                          ProductImageMapper productImageMapper,
+                          CategoryService categoryService) {
         this.productMapper = productMapper;
+        this.productImageMapper = productImageMapper;
+        this.categoryService = categoryService;
     }
 
     /**
@@ -115,6 +126,42 @@ public class ProductService {
                 selection.topCategoryId(), selection.productType(), keyword, params.sort());
     }
 
+    /**
+     * 商品详情页查询。
+     * 只允许 ON_SALE 商品，不存在与已下架统一抛出 NotFoundException，不向用户暴露下架状态；
+     * 分类路径来自 {@link CategoryService} 的分类目录，商品分类缺失时按不可用处理，不伪造名称；
+     * 相册按 sort_order、id 升序，相册为空时回退封面，封面为空则返回空相册由模板兜底；
+     * 零库存商品仍可查看详情，{@code soldOut} 为 true；
+     * 本方法只读，不修改库存。
+     *
+     * @param id 商品 id
+     * @return 商品详情
+     * @throws NotFoundException 商品不存在、已下架或商品分类不可用
+     */
+    public ProductDetail getProductDetail(Long id) {
+        Product product = productMapper.selectById(id);
+        if (product == null || !STATUS_ON_SALE.equals(product.getStatus())) {
+            throw new NotFoundException("商品不存在或已下架");
+        }
+
+        CategoryPath categoryPath = resolveCategoryPath(
+                categoryService.getCategoryCatalog(), product.getCategoryId());
+        int stock = product.getStock() == null ? 0 : product.getStock();
+
+        return new ProductDetail(
+                product.getId(),
+                product.getSku(),
+                product.getName(),
+                product.getSummary(),
+                product.getDescription(),
+                product.getCoverImage(),
+                product.getPrice(),
+                stock,
+                stock <= 0,
+                categoryPath,
+                loadAlbum(product));
+    }
+
     /** pageSize 防御：非法值回退默认值，超上限截到上限，不新增异常口径。 */
     private static int normalizePageSize(int pageSize) {
         if (pageSize < 1) {
@@ -151,5 +198,39 @@ public class ProductService {
             case NEWEST -> wrapper.orderByDesc(Product::getCreatedAt, Product::getId);
             default -> wrapper.orderByAsc(Product::getSortOrder, Product::getId);
         }
+    }
+
+    /** 在分类目录中定位二级分类及其一级父分类；缺失时不伪造名称，按不可用处理。 */
+    private static CategoryPath resolveCategoryPath(CategoryCatalog catalog, Long categoryId) {
+        if (categoryId != null) {
+            for (CategoryCatalog.TopCategory top : catalog.topCategories()) {
+                for (CategoryCatalog.SubCategory sub : top.children()) {
+                    if (sub.id().equals(categoryId)) {
+                        return new CategoryPath(top.id(), top.name(), sub.id(), sub.name());
+                    }
+                }
+            }
+        }
+        throw new NotFoundException("商品分类不可用");
+    }
+
+    /**
+     * 读取相册并按 sort_order、id 升序映射；相册为空时回退封面，
+     * 封面为空则返回空列表，由模板回退到站内占位图。
+     */
+    private List<ProductDetail.Image> loadAlbum(Product product) {
+        List<ProductImage> album = productImageMapper.selectList(new LambdaQueryWrapper<ProductImage>()
+                .eq(ProductImage::getProductId, product.getId())
+                .orderByAsc(ProductImage::getSortOrder, ProductImage::getId));
+        if (!album.isEmpty()) {
+            return album.stream()
+                    .map(image -> new ProductDetail.Image(image.getImagePath(), image.getAltText()))
+                    .toList();
+        }
+        String cover = product.getCoverImage();
+        if (cover == null || cover.isBlank()) {
+            return List.of();
+        }
+        return List.of(new ProductDetail.Image(cover, product.getName()));
     }
 }
