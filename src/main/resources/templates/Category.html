@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyPetStore | 商品列表</title>
+  <link rel="stylesheet" href="/css/jpetstore.css" />
+  <style>
+    .catalog-filters {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .catalog-type-switch {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .catalog-type-switch input[type="radio"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .catalog-type-switch label {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      padding: 0 14px;
+      color: #5d646b;
+      border: 1px solid #dedfdd;
+      background: #f5f5f3;
+      font-size: .76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .catalog-type-switch input[type="radio"]:checked + label {
+      color: #fff;
+      border-color: #17589c;
+      background: #17589c;
+    }
+
+    .catalog-type-switch input[type="radio"]:focus-visible + label {
+      outline: 2px solid #17589c;
+      outline-offset: 2px;
+    }
+
+    .catalog-empty {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      padding: 56px 20px;
+      color: #7e8388;
+      border: 1px dashed #dedfdd;
+      background: #fafaf8;
+      text-align: center;
+    }
+
+    .catalog-empty b {
+      color: #292e33;
+      font-size: 1.05rem;
+    }
+
+    .catalog-empty a {
+      color: #17589c;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="catalog-page">
+  <div class="mpa-shell catalog-shell"
+       th:with="top=${selection.topCategoryId()},
+                type=${selection.productType().name()},
+                kw=${listPage.keyword()},
+                sort=${listPage.sort().name()},
+                size=${listPage.pageSize()}">
+    <header class="site-header home-header catalog-header">
+      <div class="site-header__top">
+        <a class="brand" href="/main">
+          <span class="brand__badge"><img src="/images/logo.png" alt="MyPetStore Logo" /></span>
+          <span><b>MyPetStore</b><small>陪它好好生活</small></span>
+        </a>
+        <nav class="top-actions" aria-label="主导航">
+          <a class="nav-link" href="/main">首页</a>
+          <a class="nav-link is-active" href="/category">选购</a>
+          <a class="nav-link" href="/orders">订单</a>
+          <a class="nav-link" href="/profile">我的</a>
+          <a class="cart-link" href="/cart"><span>购物车</span></a>
+        </nav>
+      </div>
+      <div class="search-row home-search">
+        <form action="/category" method="get">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input type="text" name="keyword" th:value="${kw}" placeholder="搜索商品名称" />
+          <input type="hidden" name="categoryId" th:if="${top != null}" th:value="${top}" />
+          <input type="hidden" name="productType" th:value="${type}" />
+          <input type="hidden" name="sort" th:value="${sort}" />
+          <input type="hidden" name="pageSize" th:value="${size}" />
+          <input type="submit" value="搜索" />
+        </form>
+        <a class="member-link" href="/signon">会员登录 <span>→</span></a>
+      </div>
+    </header>
+
+    <main class="catalog-main">
+      <section class="catalog-intro">
+        <div>
+          <span>SHOP · ALL PRODUCTS</span>
+          <h1>找到适合它的那一份</h1>
+          <p>健康宠物、日常护理与专业用品，均经过认真筛选。</p>
+        </div>
+        <span class="catalog-count"><b th:text="${listPage.total()}">0</b> 件商品</span>
+      </section>
+
+      <nav class="catalog-mobile-categories" aria-label="商品分类">
+        <a th:href="@{/category(productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size})}"
+           th:classappend="${top == null ? 'is-active' : ''}">全部</a>
+        <a th:each="nav : ${categoryNavigation}"
+           th:href="@{/category(categoryId=${nav.id()}, productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size})}"
+           th:classappend="${top != null and top == nav.id() ? 'is-active' : ''}"
+           th:text="${nav.name()}">分类</a>
+      </nav>
+
+      <div class="catalog-layout">
+        <aside class="catalog-sidebar">
+          <div class="catalog-sidebar__title">
+            <span>CATALOG</span>
+            <h2>商品分类</h2>
+          </div>
+          <nav class="catalog-category-list">
+            <a th:href="@{/category(productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size})}"
+               th:classappend="${top == null ? 'is-active' : ''}"><span>全部商品</span></a>
+            <a th:each="nav : ${categoryNavigation}"
+               th:href="@{/category(categoryId=${nav.id()}, productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size})}"
+               th:classappend="${top != null and top == nav.id() ? 'is-active' : ''}"><span th:text="${nav.name()}">分类</span></a>
+          </nav>
+
+          <div class="catalog-promise">
+            <span>7 DAYS</span>
+            <h3>安心保障</h3>
+            <p>健康检查、专业包装与售后陪伴。</p>
+            <a href="/main">了解服务 <b>→</b></a>
+          </div>
+        </aside>
+
+        <section class="catalog-results">
+          <div class="catalog-toolbar">
+            <div>
+              <b th:text="${selection.title()}">全部商品</b>
+              <span th:with="start=${listPage.page() * listPage.pageSize() - listPage.pageSize() + 1},
+                               end=${listPage.page() * listPage.pageSize() < listPage.total() ? listPage.page() * listPage.pageSize() : listPage.total()}"
+                    th:text="${listPage.total() == 0 ? '共 0 件' : (listPage.items().isEmpty() ? '第 ' + listPage.page() + ' 页没有商品，共 ' + listPage.total() + ' 件' : '显示 ' + start + '–' + end + '，共 ' + listPage.total() + ' 件')}">显示 1–6，共 10 件</span>
+            </div>
+            <form class="catalog-filters" action="/category" method="get">
+              <div class="catalog-type-switch" role="group" aria-label="商品类型">
+                <input type="radio" id="type-all" name="productType" value="ALL" th:checked="${type == 'ALL'}" />
+                <label for="type-all">全部</label>
+                <input type="radio" id="type-pets" name="productType" value="PETS" th:checked="${type == 'PETS'}" />
+                <label for="type-pets">宠物</label>
+                <input type="radio" id="type-supplies" name="productType" value="SUPPLIES" th:checked="${type == 'SUPPLIES'}" />
+                <label for="type-supplies">用品</label>
+              </div>
+              <label>
+                <span>排序</span>
+                <select name="sort">
+                  <option value="DEFAULT" th:selected="${sort == 'DEFAULT'}">默认排序</option>
+                  <option value="PRICE_ASC" th:selected="${sort == 'PRICE_ASC'}">价格从低到高</option>
+                  <option value="PRICE_DESC" th:selected="${sort == 'PRICE_DESC'}">价格从高到低</option>
+                  <option value="NEWEST" th:selected="${sort == 'NEWEST'}">新品优先</option>
+                </select>
+              </label>
+              <button class="catalog-buy" type="submit">查询</button>
+              <input type="hidden" name="categoryId" th:if="${top != null}" th:value="${top}" />
+              <input type="hidden" name="keyword" th:if="${kw != null}" th:value="${kw}" />
+              <input type="hidden" name="pageSize" th:value="${size}" />
+            </form>
+          </div>
+
+          <div class="catalog-product-grid" th:if="${!listPage.items().isEmpty()}">
+            <article class="catalog-product-card" th:each="p : ${listPage.items()}">
+              <a class="catalog-product-card__media" th:href="@{/product(id=${p.id()})}">
+                <img th:src="${#strings.isEmpty(p.coverImage()) ? '/images/logo.png' : '/' + p.coverImage()}"
+                     th:alt="${p.name()}"
+                     onerror="this.onerror=null;this.src='/images/logo.png';" />
+                <span class="catalog-label catalog-label--muted" th:if="${p.soldOut()}">售罄</span>
+              </a>
+              <div class="catalog-product-card__body">
+                <div class="catalog-product-card__meta">
+                  <span th:text="${'SKU · ' + p.sku()}">SKU</span>
+                  <b th:class="${p.soldOut() ? 'stock-out' : 'stock-ok'}"
+                     th:text="${p.soldOut() ? '暂时缺货' : '库存 ' + p.stock()}">库存</b>
+                </div>
+                <h3><a th:href="@{/product(id=${p.id()})}" th:text="${p.name()}">商品名</a></h3>
+                <p th:text="${#strings.isEmpty(p.summary()) ? '暂无简介' : p.summary()}">简介</p>
+                <div class="catalog-product-card__bottom">
+                  <strong th:text="${'￥' + #numbers.formatDecimal(p.price(), 1, 2)}">￥0.00</strong>
+                  <span>
+                    <a th:href="@{/product(id=${p.id()})}">查看详情</a>
+                    <a class="catalog-buy" th:if="${!p.soldOut()}" th:href="@{/product(id=${p.id()})}">查看详情</a>
+                    <span class="catalog-buy is-muted" th:if="${p.soldOut()}">暂时缺货</span>
+                  </span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="catalog-empty" th:if="${listPage.total() == 0}">
+            <b th:text="${top == null and type == 'ALL' and kw == null ? '暂无上架商品' : '暂无符合条件商品'}">暂无上架商品</b>
+            <span>可以调整分类、类型、排序或关键字后重新查询。</span>
+            <a href="/category">清空筛选，查看全部商品</a>
+          </div>
+
+          <div class="catalog-empty" th:if="${listPage.total() > 0 and listPage.items().isEmpty()}">
+            <b th:text="${'第 ' + listPage.page() + ' 页没有商品'}">第 2 页没有商品</b>
+            <span th:text="${'该筛选条件共有 ' + listPage.total() + ' 件商品，最后有效页为第 ' + listPage.totalPages() + ' 页。'}">该筛选条件没有更多商品。</span>
+            <a th:href="@{/category(categoryId=${top}, productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size}, page=${listPage.totalPages()})}"
+               th:text="${'返回第 ' + listPage.totalPages() + ' 页'}">返回有效页</a>
+          </div>
+
+          <nav class="catalog-pagination" aria-label="商品分页" th:if="${listPage.totalPages() > 0}"
+               th:with="prevPage=${listPage.page() > listPage.totalPages() ? listPage.totalPages() : (listPage.page() > 1 ? listPage.page() - 1 : 1)},
+                        nextPage=${listPage.page() < listPage.totalPages() ? listPage.page() + 1 : listPage.totalPages()}">
+            <a th:href="@{/category(categoryId=${top}, productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size}, page=${prevPage})}"
+               th:classappend="${listPage.hasPrevious() ? '' : 'is-disabled'}">← 上一页</a>
+            <a th:each="p : ${#numbers.sequence(1, listPage.totalPages())}"
+               th:href="@{/category(categoryId=${top}, productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size}, page=${p})}"
+               th:text="${p}"
+               th:classappend="${p == listPage.page() ? 'is-active' : ''}">1</a>
+            <a th:href="@{/category(categoryId=${top}, productType=${type}, keyword=${kw}, sort=${sort}, pageSize=${size}, page=${nextPage})}"
+               th:classappend="${listPage.hasNext() ? '' : 'is-disabled'}">下一页 →</a>
+          </nav>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer home-footer catalog-footer">
+      <a class="brand" href="/main"><span class="brand__badge"><img src="/images/logo.png" alt="" /></span>MyPetStore</a>
+      <p>认真挑选每一份陪伴。</p>
+      <span>© 2026 MyPetStore</span>
+    </footer>
+  </div>
+</body>
+</html>
