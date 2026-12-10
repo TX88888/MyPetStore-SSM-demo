@@ -2,6 +2,7 @@ package org.csu.mypetstore.controller;
 
 import org.csu.mypetstore.dto.CategoryCatalog;
 import org.csu.mypetstore.dto.CategoryPageParams;
+import org.csu.mypetstore.dto.ProductPageParams;
 import org.csu.mypetstore.service.CategoryService;
 import org.csu.mypetstore.service.ProductService;
 import org.springframework.stereotype.Controller;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * 页面控制器：将原型 index、Main 与 Category 挂到工程路由，URL 统一使用小写且不带 .html 后缀。
+ * 页面控制器：将原型 index、Main、Category 与 Product 挂到工程路由，URL 统一使用小写且不带 .html 后缀。
  * 页面数据由 Service 层查询后放入 Model，本控制器只做参数接收与视图组装，不编写业务规则。
  */
 @Controller
@@ -98,5 +99,22 @@ public class ProductController {
         model.addAttribute("selection", selection);
         model.addAttribute("listPage", productService.getCategoryProducts(selection, params));
         return "Category";
+    }
+
+    /**
+     * 商品详情页：/product 接收商品 id，校验后查询详情并返回 Product 模板。
+     * 本方法只做参数接收、DTO 校验与 Model 组装：
+     * id 的缺省、格式与范围校验由 {@link ProductPageParams} 负责；
+     * 上架校验、分类路径、相册排序与售罄判断由 ProductService 负责，本层不重复查询分类与相册。
+     *
+     * @param id    商品 id，可为空；为空或格式非法由 DTO 抛出参数异常
+     * @param model 视图模型，放入 product
+     * @return 视图名 Product，解析为 templates/Product.html
+     */
+    @GetMapping("/product")
+    public String product(@RequestParam(required = false) String id, Model model) {
+        ProductPageParams params = ProductPageParams.parse(id);
+        model.addAttribute("product", productService.getProductDetail(params.id()));
+        return "Product";
     }
 }

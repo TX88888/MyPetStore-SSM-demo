@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title th:text="${'MyPetStore | ' + detail.name()}">MyPetStore | 商品详情</title>
+  <title th:text="${'MyPetStore | ' + product.name()}">MyPetStore | 商品详情</title>
   <link rel="stylesheet" href="/css/jpetstore.css" />
   <style>
     .product-gallery--store.no-album {
@@ -73,10 +73,10 @@
 </head>
 <body class="product-page">
   <div class="mpa-shell product-shell"
-       th:with="path=${detail.categoryPath()},
-                album=${detail.images()},
-                firstPath=${#lists.isEmpty(album) ? detail.coverImage() : album[0].path()},
-                firstAlt=${#lists.isEmpty(album) ? detail.name() : album[0].altText()}">
+       th:with="path=${product.categoryPath()},
+                album=${product.images()},
+                firstPath=${#lists.isEmpty(album) ? product.coverImage() : album[0].path()},
+                firstAlt=${#lists.isEmpty(album) ? product.name() : album[0].altText()}">
     <header class="site-header home-header product-header">
       <div class="site-header__top">
         <a class="brand" href="/main">
@@ -106,7 +106,7 @@
         <a href="/main">首页</a><span>›</span>
         <a th:href="@{/category(categoryId=${path.topId()})}" th:text="${path.topName()}">一级分类</a><span>›</span>
         <a th:href="@{/category(categoryId=${path.categoryId()})}" th:text="${path.categoryName()}">二级分类</a><span>›</span>
-        <b th:text="${detail.name()}">商品名称</b>
+        <b th:text="${product.name()}">商品名称</b>
       </nav>
 
       <section class="product-overview">
@@ -115,7 +115,7 @@
           <div class="detail-media product-main-media">
             <img id="productImage"
                  th:src="${#strings.isEmpty(firstPath) ? '/images/logo.png' : '/' + firstPath}"
-                 th:alt="${#strings.isEmpty(firstAlt) ? detail.name() : firstAlt}"
+                 th:alt="${#strings.isEmpty(firstAlt) ? product.name() : firstAlt}"
                  onerror="mpaImageFallback(this)" />
           </div>
           <div id="productThumbs" class="detail-thumbs product-thumbs" aria-label="商品图片列表"
@@ -123,10 +123,10 @@
             <button class="thumb-btn" type="button" th:each="img, stat : ${album}"
                     th:classappend="${stat.index == 0} ? 'is-active' : ''"
                     th:attr="data-src=${#strings.isEmpty(img.path()) ? '/images/logo.png' : '/' + img.path()},
-                             data-alt=${#strings.isEmpty(img.altText()) ? detail.name() : img.altText()},
+                             data-alt=${#strings.isEmpty(img.altText()) ? product.name() : img.altText()},
                              aria-label=${'查看第 ' + (stat.index + 1) + ' 张图片'}">
               <img th:src="${#strings.isEmpty(img.path()) ? '/images/logo.png' : '/' + img.path()}"
-                   th:alt="${#strings.isEmpty(img.altText()) ? detail.name() : img.altText()}"
+                   th:alt="${#strings.isEmpty(img.altText()) ? product.name() : img.altText()}"
                    loading="lazy"
                    onerror="mpaImageFallback(this)" />
             </button>
@@ -136,22 +136,22 @@
         <aside class="product-purchase">
           <div class="product-title-row">
             <span class="product-category" th:text="${path.topName() + ' · ' + path.categoryName()}">商品分类</span>
-            <span class="badge" th:classappend="${detail.soldOut() ? 'badge--danger' : 'badge--ok'}"
-                  th:text="${detail.soldOut() ? '暂时缺货' : '在售'}">在售</span>
+            <span class="badge" th:classappend="${product.soldOut() ? 'badge--danger' : 'badge--ok'}"
+                  th:text="${product.soldOut() ? '暂时缺货' : '在售'}">在售</span>
           </div>
-          <h1 th:text="${detail.name()}">商品名称</h1>
-          <p class="product-sku" th:text="${'SKU: ' + detail.sku()}">SKU: -</p>
-          <p class="product-lead" th:text="${#strings.isEmpty(detail.summary()) ? '暂无简介' : detail.summary()}">暂无简介</p>
+          <h1 th:text="${product.name()}">商品名称</h1>
+          <p class="product-sku" th:text="${'SKU: ' + product.sku()}">SKU: -</p>
+          <p class="product-lead" th:text="${#strings.isEmpty(product.summary()) ? '暂无简介' : product.summary()}">暂无简介</p>
 
           <div class="product-price-line">
             <span class="buy-price"
-                  th:text="${detail.price() == null ? '￥0.00' : '￥' + #numbers.formatDecimal(detail.price(), 1, 2)}">￥0.00</span>
+                  th:text="${product.price() == null ? '￥0.00' : '￥' + #numbers.formatDecimal(product.price(), 1, 2)}">￥0.00</span>
           </div>
 
           <div class="product-quantity">
             <div>
               <b>购买数量</b>
-              <span th:text="${detail.soldOut() ? '暂时缺货' : '库存 ' + detail.stock() + ' 件'}">库存 0 件</span>
+              <span th:text="${product.soldOut() ? '暂时缺货' : '库存 ' + product.stock() + ' 件'}">库存 0 件</span>
             </div>
             <div class="inline-qty product-qty-control">
               <button type="button" id="qtyMinus" aria-label="减少数量">−</button>
@@ -161,7 +161,7 @@
           </div>
 
           <div class="product-actions product-actions--single">
-            <button type="button" disabled th:text="${detail.soldOut() ? '暂时缺货' : '加入购物车'}">加入购物车</button>
+            <button type="button" disabled th:text="${product.soldOut() ? '暂时缺货' : '加入购物车'}">加入购物车</button>
           </div>
           <small class="product-cart-note">购物车模块接入后开放，当前不会产生加入结果。</small>
           <a class="product-back" th:href="@{/category(categoryId=${path.topId()})}">← 返回商品列表</a>
@@ -174,7 +174,7 @@
           <p>名称、价格与库存以数据库当前记录为准。</p>
         </div>
         <p class="product-detail-text"
-           th:text="${#strings.isEmpty(detail.description()) ? '暂无详情描述' : detail.description()}">暂无详情描述</p>
+           th:text="${#strings.isEmpty(product.description()) ? '暂无详情描述' : product.description()}">暂无详情描述</p>
       </section>
     </main>
 
