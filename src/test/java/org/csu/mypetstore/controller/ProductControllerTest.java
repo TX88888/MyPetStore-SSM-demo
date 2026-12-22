@@ -3,10 +3,13 @@ package org.csu.mypetstore.controller;
 import org.csu.mypetstore.dto.CategoryCatalog;
 import org.csu.mypetstore.dto.CategoryNavigation;
 import org.csu.mypetstore.dto.CategoryPageParams;
+import org.csu.mypetstore.dto.CategoryPath;
+import org.csu.mypetstore.dto.ProductDetail;
 import org.csu.mypetstore.dto.ProductListPage;
 import org.csu.mypetstore.entity.Product;
 import org.csu.mypetstore.enums.ProductSort;
 import org.csu.mypetstore.enums.ProductType;
+import org.csu.mypetstore.exception.NotFoundException;
 import org.csu.mypetstore.service.CategoryService;
 import org.csu.mypetstore.service.ProductService;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +24,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 
@@ -225,6 +229,72 @@ class ProductControllerTest {
                 .andExpect(model().attribute("message", "pageSize 只允许 1—50"));
 
         verifyNoInteractions(categoryService, productService);
+    }
+
+    @Test
+    @DisplayName("/product 将商品详情放入 Model 并返回 Product 视图")
+    void product_validId_returnsProductViewWithDetail() throws Exception {
+        ProductDetail detail = detail(1L);
+        when(productService.getProductDetail(1L)).thenReturn(detail);
+
+        mockMvc.perform(get("/product").param("id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("Product"))
+                .andExpect(model().attribute("product", detail));
+
+        verify(productService).getProductDetail(1L);
+        verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    @DisplayName("商品 id 缺失或空白时在调用 Service 前返回 400 与 error/400 视图")
+    void product_missingId_returns400WithoutServiceCalls() throws Exception {
+        mockMvc.perform(get("/product"))
+                .andExpect(status().isBadRequest())
+                .andExpect(view().name("error/400"))
+                .andExpect(model().attribute("message", "商品 id 不能为空"));
+        mockMvc.perform(get("/product").param("id", "   "))
+                .andExpect(status().isBadRequest())
+                .andExpect(view().name("error/400"))
+                .andExpect(model().attribute("message", "商品 id 不能为空"));
+
+        verifyNoInteractions(categoryService, productService);
+    }
+
+    @Test
+    @DisplayName("商品 id 格式非法、非正数或溢出时在调用 Service 前返回 400")
+    void product_invalidId_returns400WithoutServiceCalls() throws Exception {
+        for (String invalid : List.of("abc", "1.5", "0", "-1", "9223372036854775808")) {
+            mockMvc.perform(get("/product").param("id", invalid))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(view().name("error/400"))
+                    .andExpect(model().attribute("message", "商品 id 格式非法"));
+        }
+
+        verifyNoInteractions(categoryService, productService);
+    }
+
+    @Test
+    @DisplayName("商品不存在或已下架由统一异常出口翻译为 404 与 error/404 视图")
+    void product_unavailable_returns404() throws Exception {
+        when(productService.getProductDetail(8L))
+                .thenThrow(new NotFoundException("商品不存在或已下架"));
+
+        mockMvc.perform(get("/product").param("id", "8"))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error/404"))
+                .andExpect(model().attribute("message", "商品不存在或已下架"));
+
+        verify(productService).getProductDetail(8L);
+        verifyNoInteractions(categoryService);
+    }
+
+    private static ProductDetail detail(long id) {
+        return new ProductDetail(
+                id, "K9-BGL-03", "比格犬", "详情页单测教学商品。", "详情第一行\n详情第二行",
+                "images/products/cover.jpg", new BigDecimal("128.00"), 10, false,
+                new CategoryPath(1L, "犬类", 101L, "宠物"),
+                List.of(new ProductDetail.Image("images/products/K9-BGL-03/1.jpg", "教学展示图1")));
     }
 
     private static CategoryCatalog catalog() {
