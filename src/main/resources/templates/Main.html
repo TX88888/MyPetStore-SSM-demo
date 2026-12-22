@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MyPetStore | 首页</title>
   <link rel="stylesheet" href="/css/jpetstore.css" />
+  <style>
+    .home-empty {
+      margin: 0;
+      padding: 28px 20px;
+      color: #7e8388;
+      border: 1px dashed #dedfdd;
+      background: #fafaf8;
+      font-size: .86rem;
+      text-align: center;
+    }
+  </style>
 </head>
 <body class="home-page">
   <div class="mpa-shell home-shell">
@@ -19,13 +30,13 @@
           <a class="nav-link" href="/category">选购</a>
           <a class="nav-link" href="/orders">订单</a>
           <a class="nav-link" href="/profile">我的</a>
-          <a class="cart-link" href="/cart"><span>购物车</span><b>1</b></a>
+          <a class="cart-link" href="/cart"><span>购物车</span><b>0</b></a>
         </nav>
       </div>
       <div class="search-row home-search">
         <form action="/category" method="get">
           <span class="search-icon" aria-hidden="true"></span>
-          <input type="text" name="keyword" placeholder="搜索宠物、用品或 SKU" />
+          <input type="text" name="keyword" placeholder="搜索商品名称" />
           <input type="submit" value="搜索" />
         </form>
         <a class="member-link" href="/signon">会员登录 <span>→</span></a>
@@ -46,19 +57,29 @@
           </div>
         </div>
         <div class="home-hero__note">
-          <strong>7 DAYS</strong>
-          <span>健康保障</span>
+          <strong>PET</strong>
+          <span>认真挑选</span>
         </div>
       </section>
 
-      <section class="category-strip" aria-label="宠物分类">
+      <section class="category-strip" aria-label="宠物分类" th:if="${!#lists.isEmpty(categoryNavigation)}">
         <div class="category-entry" th:each="nav : ${categoryNavigation}">
           <a class="category-top" th:href="@{/category(categoryId=${nav.id()})}">
+            <span class="category-icon" aria-hidden="true" th:switch="${nav.code()}">
+              <th:block th:case="'DOGS'">🐕</th:block>
+              <th:block th:case="'CATS'">🐈</th:block>
+              <th:block th:case="'FISH'">🐠</th:block>
+              <th:block th:case="'BIRDS'">🦜</th:block>
+              <th:block th:case="'REPTILES'">🦎</th:block>
+              <th:block th:case="*">🐾</th:block>
+            </span>
             <b th:text="${nav.name()}">分类</b>
           </a>
-          <small th:each="sub : ${nav.children()}">
-            <a th:href="@{/category(categoryId=${sub.id()})}" th:text="${sub.name()}">子分类</a>
-          </small>
+          <div class="category-children" th:if="${!#lists.isEmpty(nav.children())}">
+            <a th:each="sub : ${nav.children()}"
+               th:href="@{/category(categoryId=${sub.id()})}"
+               th:text="${sub.name()}">子分类</a>
+          </div>
         </div>
       </section>
 
@@ -69,14 +90,16 @@
         </div>
         <div class="new-grid">
           <a class="feature-product" th:each="p : ${newProducts}" th:href="@{/product(id=${p.id})}">
-            <img th:src="${'/' + p.coverImage}" th:alt="${p.name}" />
-            <span class="feature-product__tag">NEW</span>
+            <img th:src="${#strings.isEmpty(p.coverImage) ? '/images/logo.png' : '/' + p.coverImage}"
+                 th:alt="${p.name}"
+                 onerror="this.onerror=null;this.src='/images/logo.png';" />
             <div class="feature-product__info">
               <h3 th:text="${p.name}">商品名</h3>
               <strong th:text="'￥' + ${#numbers.formatDecimal(p.price, 1, 2)}">￥0.00</strong>
             </div>
           </a>
         </div>
+        <p class="home-empty" th:if="${#lists.isEmpty(newProducts)}">暂无上架商品</p>
       </section>
 
       <section class="quality-banner">
@@ -96,7 +119,6 @@
           <span>PET GUIDE</span>
           <h2>宠物达人</h2>
           <p>新手养宠的第一课：怎样准备一个安心的新家？</p>
-          <a href="/category">点击查看 <span>→</span></a>
         </div>
         <div class="expert-banner__line"><i></i><i></i><i></i><i></i><i></i></div>
       </section>
@@ -109,12 +131,15 @@
         <div class="recommend-grid">
           <article th:each="p : ${featuredProducts}">
             <a class="recommend-media" th:href="@{/product(id=${p.id})}">
-              <img th:src="${'/' + p.coverImage}" th:alt="${p.name}" />
+              <img th:src="${#strings.isEmpty(p.coverImage) ? '/images/logo.png' : '/' + p.coverImage}"
+                   th:alt="${p.name}"
+                   onerror="this.onerror=null;this.src='/images/logo.png';" />
             </a>
             <h3><a th:href="@{/product(id=${p.id})}" th:text="${p.name}">商品名</a></h3>
             <div><strong th:text="'￥' + ${#numbers.formatDecimal(p.price, 1, 2)}">￥0.00</strong></div>
           </article>
         </div>
+        <p class="home-empty" th:if="${#lists.isEmpty(featuredProducts)}">暂无上架商品</p>
       </section>
     </main>
 

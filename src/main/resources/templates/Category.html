@@ -139,10 +139,9 @@
           </nav>
 
           <div class="catalog-promise">
-            <span>7 DAYS</span>
-            <h3>安心保障</h3>
-            <p>健康检查、专业包装与售后陪伴。</p>
-            <a href="/main">了解服务 <b>→</b></a>
+            <span>CATALOG</span>
+            <h3>放心选购</h3>
+            <p>商品名称、价格与库存以数据库当前记录为准。</p>
           </div>
         </aside>
 
@@ -197,10 +196,9 @@
                 <p th:text="${#strings.isEmpty(p.summary()) ? '暂无简介' : p.summary()}">简介</p>
                 <div class="catalog-product-card__bottom">
                   <strong th:text="${'￥' + #numbers.formatDecimal(p.price(), 1, 2)}">￥0.00</strong>
-                  <span>
-                    <a th:href="@{/product(id=${p.id()})}">查看详情</a>
-                    <a class="catalog-buy" th:if="${!p.soldOut()}" th:href="@{/product(id=${p.id()})}">查看详情</a>
+                  <span class="catalog-product-card__actions">
                     <span class="catalog-buy is-muted" th:if="${p.soldOut()}">暂时缺货</span>
+                    <a class="catalog-buy" th:href="@{/product(id=${p.id()})}">查看详情</a>
                   </span>
                 </div>
               </div>
