@@ -52,4 +52,25 @@ class ErrorPageTemplateTest {
                 .contains("页面或分类不可用")
                 .contains("你访问的页面不存在，或该分类已不可用");
     }
+
+    @Test
+    @DisplayName("403 页面无提示时展示默认无权操作文案，保证错误页自身不报错")
+    void forbiddenPage_fallsBackToDefaultMessage() {
+        String html = templateEngine.process("error/403", new Context());
+
+        assertThat(html)
+                .contains("无权操作")
+                .contains("当前账号无权执行该操作，或页面校验已失效，请重新登录或刷新页面后重试。");
+    }
+
+    @Test
+    @DisplayName("403 页面展示异常携带的安全提示文案")
+    void forbiddenPage_showsMessage() {
+        Context context = new Context();
+        context.setVariable("message", "表单校验失败，请刷新页面后重试");
+
+        String html = templateEngine.process("error/403", context);
+
+        assertThat(html).contains("表单校验失败，请刷新页面后重试");
+    }
 }

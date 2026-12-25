@@ -1,6 +1,7 @@
 package org.csu.mypetstore.controller;
 
 import org.csu.mypetstore.exception.BadRequestException;
+import org.csu.mypetstore.exception.ForbiddenException;
 import org.csu.mypetstore.exception.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,6 +48,15 @@ class PageExceptionHandlerTest {
                 .andExpect(model().attribute("message", "分类不可用"));
     }
 
+    @Test
+    @DisplayName("权限不足或表单防护失败统一返回 403 状态与 error/403 视图，并携带提示")
+    void forbidden_mapsTo403Page() throws Exception {
+        mockMvc.perform(get("/test/forbidden"))
+                .andExpect(status().isForbidden())
+                .andExpect(view().name("error/403"))
+                .andExpect(model().attribute("message", "表单校验失败，请刷新页面后重试"));
+    }
+
     /** 测试用页面控制器：只抛出被测异常，不承载业务。 */
     @Controller
     static class TestPageController {
@@ -59,6 +69,11 @@ class PageExceptionHandlerTest {
         @GetMapping("/test/not-found")
         String notFound() {
             throw new NotFoundException("分类不可用");
+        }
+
+        @GetMapping("/test/forbidden")
+        String forbidden() {
+            throw new ForbiddenException("表单校验失败，请刷新页面后重试");
         }
     }
 }
