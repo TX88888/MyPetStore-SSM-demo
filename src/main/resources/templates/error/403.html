@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyPetStore | 无权操作</title>
+  <link rel="stylesheet" href="/css/jpetstore.css" />
+</head>
+<body class="catalog-page">
+  <div class="mpa-shell catalog-shell">
+    <header class="site-header home-header catalog-header">
+      <div class="site-header__top">
+        <a class="brand" href="/main">
+          <span class="brand__badge"><img src="/images/logo.png" alt="MyPetStore Logo" /></span>
+          <span><b>MyPetStore</b><small>陪它好好生活</small></span>
+        </a>
+        <nav class="top-actions" aria-label="主导航">
+          <a class="nav-link" href="/main">首页</a>
+          <a class="nav-link" href="/category">选购</a>
+          <a class="nav-link" href="/orders">订单</a>
+          <a class="nav-link" href="/profile">我的</a>
+          <a class="cart-link" href="/cart"><span>购物车</span></a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="catalog-main">
+      <section class="catalog-intro">
+        <div>
+          <span>403 · FORBIDDEN</span>
+          <h1>无权操作</h1>
+          <p th:text="${#strings.isEmpty(message) ? '当前账号无权执行该操作，或页面校验已失效，请重新登录或刷新页面后重试。' : message}">当前账号无权执行该操作，或页面校验已失效，请重新登录或刷新页面后重试。</p>
+        </div>
+      </section>
+
+      <section class="catalog-results">
+        <div class="catalog-toolbar">
+          <div>
+            <b>下一步</b>
+            <span>重新登录后继续操作，或回到首页浏览商品。</span>
+          </div>
+        </div>
+        <div class="home-hero__actions">
+          <a class="btn" href="/signon">重新登录 <span>→</span></a>
+          <a class="btn btn--light" href="/main">回到首页</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer home-footer catalog-footer">
+      <a class="brand" href="/main"><span class="brand__badge"><img src="/images/logo.png" alt="" /></span>MyPetStore</a>
+      <p>认真挑选每一份陪伴。</p>
+      <span>© 2026 MyPetStore</span>
+    </footer>
+  </div>
+</body>
+</html>

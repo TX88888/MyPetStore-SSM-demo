@@ -3,6 +3,8 @@ spring:
     name: MyPetstore-SSM
   profiles:
     active: dev,local
+  mvc:
+    ignore-default-model-on-redirect: true
 
 server:
   servlet:
