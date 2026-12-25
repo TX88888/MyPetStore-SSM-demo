@@ -105,4 +105,126 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.findByUsername("alice"))
                 .isSameAs(failure);
     }
+
+    private User userWith(String role, String status) {
+        User user = sampleUser();
+        user.setRole(role);
+        user.setStatus(status);
+        return user;
+    }
+
+    @Test
+    @DisplayName("启用 CUSTOMER 且密码正确时认证成功，返回不含散列的最小身份")
+    void authenticate_validCustomer_returnsLoginUser() {
+        when(userMapper.selectOne(any())).thenReturn(sampleUser());
+
+        Optional<LoginUser> result =
+                userService.authenticate(SignonParams.parse(" alice ", RAW_PASSWORD));
+
+        assertThat(result).contains(new LoginUser(1L, "alice", "林同学"));
+    }
+
+    @Test
+    @DisplayName("密码错误时认证失败")
+    void authenticate_wrongPassword_returnsEmpty() {
+        when(userMapper.selectOne(any())).thenReturn(sampleUser());
+
+        assertThat(userService.authenticate(SignonParams.parse("alice", "wrong-password"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("禁用账号密码正确也认证失败")
+    void authenticate_disabledCustomer_returnsEmpty() {
+        when(userMapper.selectOne(any())).thenReturn(userWith("CUSTOMER", "DISABLED"));
+
+        assertThat(userService.authenticate(SignonParams.parse("alice", RAW_PASSWORD))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("管理员账号不能通过用户端认证")
+    void authenticate_adminRole_returnsEmpty() {
+        when(userMapper.selectOne(any())).thenReturn(userWith("ADMIN", "ENABLED"));
+
+        assertThat(userService.authenticate(SignonParams.parse("admin", RAW_PASSWORD))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("账号不存在时认证失败")
+    void authenticate_unknownUser_returnsEmpty() {
+        when(userMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+
+        assertThat(userService.authenticate(SignonParams.parse("ghost", RAW_PASSWORD))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("密码散列为空时认证失败")
+    void authenticate_missingPasswordHash_returnsEmpty() {
+        User user = sampleUser();
+        user.setPasswordHash(null);
+        when(userMapper.selectOne(any())).thenReturn(user);
+
+        assertThat(userService.authenticate(SignonParams.parse("alice", RAW_PASSWORD))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("认证时 Mapper 异常原样向上抛出")
+    void authenticate_whenMapperThrows_propagatesSameException() {
+        DataAccessResourceFailureException failure =
+                new DataAccessResourceFailureException("db unreachable");
+        when(userMapper.selectOne(any(Wrapper.class))).thenThrow(failure);
+
+        assertThatThrownBy(() -> userService.authenticate(SignonParams.parse("alice", RAW_PASSWORD)))
+                .isSameAs(failure);
+    }
+
+    @Test
+    @DisplayName("启用 CUSTOMER 的身份复核通过并返回最小身份")
+    void findActiveCustomer_activeCustomer_returnsLoginUser() {
+        when(userMapper.selectOne(any())).thenReturn(sampleUser());
+
+        Optional<LoginUser> result = userService.findActiveCustomer(1L);
+
+        assertThat(result).contains(new LoginUser(1L, "alice", "林同学"));
+    }
+
+    @Test
+    @DisplayName("禁用账号的身份复核失败")
+    void findActiveCustomer_disabledCustomer_returnsEmpty() {
+        when(userMapper.selectOne(any())).thenReturn(userWith("CUSTOMER", "DISABLED"));
+
+        assertThat(userService.findActiveCustomer(1L)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("管理员角色的身份复核失败")
+    void findActiveCustomer_adminRole_returnsEmpty() {
+        when(userMapper.selectOne(any())).thenReturn(userWith("ADMIN", "ENABLED"));
+
+        assertThat(userService.findActiveCustomer(1L)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("账号不存在时身份复核失败")
+    void findActiveCustomer_unknownUser_returnsEmpty() {
+        when(userMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+
+        assertThat(userService.findActiveCustomer(1L)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("身份 id 为空时复核失败")
+    void findActiveCustomer_nullId_returnsEmpty() {
+        assertThat(userService.findActiveCustomer(null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("身份复核时 Mapper 异常原样向上抛出")
+    void findActiveCustomer_whenMapperThrows_propagatesSameException() {
+        DataAccessResourceFailureException failure =
+                new DataAccessResourceFailureException("db unreachable");
+        when(userMapper.selectOne(any(Wrapper.class))).thenThrow(failure);
+
+        assertThatThrownBy(() -> userService.findActiveCustomer(1L))
+                .isSameAs(failure);
+    }
 }
