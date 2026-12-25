@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.csu.mypetstore.dto.LoginUser;
+import org.csu.mypetstore.dto.SignonParams;
 import org.csu.mypetstore.dto.UserReadResult;
 import org.csu.mypetstore.entity.User;
 import org.csu.mypetstore.mapper.UserMapper;
@@ -15,6 +17,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -29,8 +33,12 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
+    private static final String RAW_PASSWORD = "correct-horse";
+
     @Mock
     private UserMapper userMapper;
+
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
 
     private UserService userService;
 
@@ -47,7 +55,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userMapper);
+        userService = new UserService(userMapper, passwordEncoder);
     }
 
     private User sampleUser() {
@@ -57,7 +65,7 @@ class UserServiceTest {
         user.setDisplayName("林同学");
         user.setRole("CUSTOMER");
         user.setStatus("ENABLED");
-        user.setPasswordHash("$2a$10$someBcryptHash");
+        user.setPasswordHash(passwordEncoder.encode(RAW_PASSWORD));
         return user;
     }
 
