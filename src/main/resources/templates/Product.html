@@ -87,7 +87,7 @@
           <a class="nav-link" href="/main">首页</a>
           <a class="nav-link is-active" href="/category">选购</a>
           <a class="nav-link" href="/orders">订单</a>
-          <a class="nav-link" href="/profile">我的</a>
+          <a class="nav-link" href="/orders">我的</a>
           <a class="cart-link" href="/cart"><span>购物车</span></a>
         </nav>
       </div>
@@ -97,7 +97,14 @@
           <input type="text" name="keyword" placeholder="搜索商品名称" />
           <input type="submit" value="搜索" />
         </form>
-        <a class="member-link" href="/signon">会员登录 <span>→</span></a>
+        <a class="member-link" href="/signon" th:if="${currentUser == null}">会员登录 <span>→</span></a>
+        <div class="member-actions" th:if="${currentUser != null}">
+          <span class="member-name"><small>你好，</small><b th:text="${#strings.isEmpty(currentUser.displayName()) ? currentUser.username() : currentUser.displayName()}">会员</b></span>
+          <form action="/logout" method="post">
+            <input type="hidden" name="_csrf" th:value="${_csrf}" />
+            <button class="member-logout" type="submit">退出</button>
+          </form>
+        </div>
       </div>
     </header>
 
