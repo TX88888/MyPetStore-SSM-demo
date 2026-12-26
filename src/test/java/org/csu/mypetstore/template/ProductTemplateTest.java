@@ -1,6 +1,7 @@
 package org.csu.mypetstore.template;
 
 import org.csu.mypetstore.dto.CategoryPath;
+import org.csu.mypetstore.dto.LoginUser;
 import org.csu.mypetstore.dto.ProductDetail;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -62,8 +63,14 @@ class ProductTemplateTest {
     }
 
     private String render(ProductDetail product) {
+        return render(product, null, null);
+    }
+
+    private String render(ProductDetail product, LoginUser currentUser, String csrfToken) {
         Context context = new Context();
         context.setVariable("product", product);
+        context.setVariable("currentUser", currentUser);
+        context.setVariable("_csrf", csrfToken);
         return templateEngine.process("Product", context);
     }
 
@@ -187,5 +194,45 @@ class ProductTemplateTest {
 
         ProductDetail noPrice = detail(COVER, "简介", "详情", null, 10, List.of());
         assertThat(render(noPrice)).contains("￥0.00");
+    }
+
+    @Test
+    @DisplayName("游客页头：显示会员登录链接与指向订单的「我的」，不渲染退出表单")
+    void header_guest_showsLoginLink() {
+        String html = render(detail(List.of()), null, "csrf-token-1");
+
+        assertThat(html)
+                .contains("<a class=\"member-link\" href=\"/signon\">会员登录 <span>→</span></a>")
+                .contains("href=\"/orders\">我的</a>")
+                .doesNotContain("member-actions")
+                .doesNotContain("action=\"/logout\"");
+    }
+
+    @Test
+    @DisplayName("已登录页头：转义显示名并展示带 CSRF 的退出表单，不再显示登录链接")
+    void header_loggedIn_showsEscapedDisplayNameAndLogoutForm() {
+        LoginUser user = new LoginUser(1L, "alice", "<b>林同学</b>");
+
+        String html = render(detail(List.of()), user, "csrf-token-1");
+
+        assertThat(html)
+                .contains("class=\"member-actions\"")
+                .contains("<small>你好，</small>")
+                .contains("&lt;b&gt;林同学&lt;/b&gt;")
+                .contains("<form action=\"/logout\" method=\"post\">")
+                .contains("name=\"_csrf\" value=\"csrf-token-1\"")
+                .contains(">退出</button>")
+                .doesNotContain("<b>林同学</b>")
+                .doesNotContain("会员登录");
+    }
+
+    @Test
+    @DisplayName("已登录但显示名为空时，页头回退显示用户名")
+    void header_loggedInWithBlankDisplayName_fallsBackToUsername() {
+        String html = render(detail(List.of()), new LoginUser(2L, "bob", null), "csrf-token-1");
+
+        assertThat(html)
+                .contains("<small>你好，</small><b>bob</b>")
+                .doesNotContain("会员登录");
     }
 }

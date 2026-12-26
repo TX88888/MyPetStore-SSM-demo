@@ -60,7 +60,10 @@ class ErrorPageTemplateTest {
 
         assertThat(html)
                 .contains("无权操作")
-                .contains("当前账号无权执行该操作，或页面校验已失效，请重新登录或刷新页面后重试。");
+                .contains("当前账号无权执行该操作，或页面校验已失效，请重新登录或刷新页面后重试。")
+                .contains("<a class=\"member-link\" href=\"/signon\">会员登录 <span>→</span></a>")
+                .contains("href=\"/orders\">我的</a>")
+                .doesNotContain("action=\"/logout\"");
     }
 
     @Test
