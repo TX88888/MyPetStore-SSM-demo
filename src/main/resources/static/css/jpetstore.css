@@ -1103,6 +1103,7 @@ footer.site-footer {
 .account-captcha{display:grid;grid-template-columns:minmax(0,1fr) 116px 58px;gap:7px}.account-captcha img{width:116px;height:46px;border:1px solid #dadddf}.account-captcha button{min-height:46px;padding:0 6px;border:1px solid #dadddf;border-radius:0;color:#5f666d;background:#f1f2f0;font:700 .65rem/1 "Sora",sans-serif}.account-captcha button:hover{transform:none;box-shadow:none}
 .account-login-options{display:flex;justify-content:space-between;color:#777d82;font-size:.68rem}.account-login-options label{display:flex;gap:6px}.account-login-options input{accent-color:var(--account-blue)}.account-submit{display:flex;min-height:50px;align-items:center;justify-content:center;gap:20px;border-radius:0;background:var(--account-blue)}.account-submit:hover{background:var(--account-deep)}
 .account-oauth-title{display:flex;align-items:center;gap:12px;margin:24px 0 14px;color:#a0a4a8;font-size:.65rem}.account-oauth-title::before,.account-oauth-title::after{content:"";height:1px;flex:1;background:#e5e6e4}.account-oauth{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.account-oauth button{display:flex;min-height:42px;align-items:center;justify-content:center;gap:6px;padding:8px;border:1px solid #dedfdd;border-radius:0;color:#545b61;background:#fafaf8;font:700 .7rem/1 "Sora",sans-serif}.account-oauth button:hover{transform:none;box-shadow:none;background:#f0f3f5}.account-oauth img{width:17px;height:17px;object-fit:contain}.account-agreement{margin-top:19px;color:#9a9ea2;font-size:.62rem;text-align:center}.account-guest-link{display:block;margin-top:12px;color:#657079;font-size:.68rem;font-weight:700;text-align:center}.account-login-panel>footer{padding:18px 28px;color:#b0b4b7;border-top:1px solid #eee;font-size:.62rem}
+.account-error{margin:0;padding:11px 14px;border:1px solid #efc6cb;background:#fdf3f4;color:#a33a46;font-size:.76rem;font-weight:600;line-height:1.5}
 
 .account-shell,.security-shell{width:min(1280px,calc(100% - 40px));margin-top:20px}.account-main,.security-main{display:grid;gap:18px;margin-top:14px}
 .account-hero,.security-hero{display:flex;min-height:190px;align-items:center;padding:32px 42px;color:#fff;background:linear-gradient(125deg,#103f70,#1c67ac)}.account-avatar{position:relative;width:112px;height:112px;margin-right:24px}.account-avatar img{width:100%;height:100%;border:4px solid rgba(255,255,255,.35);border-radius:50%;object-fit:cover}.account-avatar button{position:absolute;right:0;bottom:0;min-height:27px;padding:5px 9px;border:2px solid #fff;border-radius:999px;color:#fff;background:var(--account-gold);font:700 .6rem/1 "Sora",sans-serif}.account-avatar button:hover{transform:none;box-shadow:none}.account-hero>div:nth-child(2)>span{color:var(--account-gold);font-size:.68rem;font-weight:800;letter-spacing:.18em}.account-hero h1{margin:5px 0;font-size:2.3rem}.account-hero p{color:rgba(255,255,255,.68);font-size:.72rem}.account-stats{display:flex;gap:26px;margin-left:auto}.account-stats span{display:grid;min-width:75px;padding-left:18px;border-left:1px solid rgba(255,255,255,.24)}.account-stats b{font-size:1.45rem}.account-stats small{color:rgba(255,255,255,.65);font-size:.62rem}
@@ -3195,7 +3196,8 @@ footer.site-footer {
 }
 
 @media (max-width: 440px) {
-  .catalog-header .member-link {
+  .catalog-header .member-link,
+  .catalog-header .member-actions {
     display: none;
   }
 
@@ -3807,6 +3809,61 @@ footer.site-footer {
 .member-link span,
 .home-section__head > a span {
   color: var(--home-gold);
+}
+
+.member-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.member-name {
+  display: flex;
+  min-height: 42px;
+  max-width: 280px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  color: #5b5e63;
+  border: 1px solid #e1e1df;
+  background: #fafaf8;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.member-name small {
+  color: #8a8f94;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.member-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-actions form {
+  margin: 0;
+}
+
+.member-logout {
+  min-height: 42px;
+  padding: 0 14px;
+  color: #5b5e63;
+  border: 1px solid #e1e1df;
+  border-radius: 0;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.member-logout:hover {
+  color: #17589c;
+  border-color: #c9cbcd;
+  background: #f5f7f9;
+  transform: none;
+  box-shadow: none;
 }
 
 .home-main {
@@ -4528,7 +4585,8 @@ footer.site-footer {
   }
 
   .cart-link b,
-  .member-link {
+  .member-link,
+  .member-actions {
     display: none;
   }
 
